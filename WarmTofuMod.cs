@@ -35,6 +35,11 @@ namespace WarmTofuMod
         bool achievements200kmh = false;
         bool inTuningMenu = false;
         static SRToffuManager tofuManager;
+        static Vector2 bouncingSquarePosition = new Vector2(20f, 20f);
+        static Vector2 bouncingSquareVelocity = new Vector2(220f, 180f);
+        const float bouncingSquareSize = 40f;
+        static Texture2D bouncingSquareTexture;
+        static readonly Color bouncingSquareColor = new Color(0.2f, 0.8f, 1f, 0.9f);
 
         // used to get data from private fields with reflection
         const BindingFlags bindingFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
@@ -170,6 +175,11 @@ namespace WarmTofuMod
                 inTuningMenu = false;
 
             orig(self);
+        }
+
+        void Update()
+        {
+            UpdateBouncingSquare();
         }
 
         void RCC_LightEmission_Update(On.RCC_LightEmission.orig_Update orig, RCC_LightEmission self)
@@ -405,6 +415,8 @@ namespace WarmTofuMod
                 PlayerPrefs.SetFloat("SuspensionSpring", activePlayerVehicle.FrontLeftWheelCollider.GetComponent<WheelCollider>().suspensionSpring.spring);
                 currentMenu = Menus.MENU_NONE;
             }
+
+            DrawBouncingSquare();
         }
 
         static void ShowModTuningMenu()
@@ -574,6 +586,50 @@ namespace WarmTofuMod
                 tofuManager = GameObject.FindObjectOfType<SRToffuManager>();
             int time = (ObscuredInt)typeof(SRToffuManager).GetField("Compteur", bindingFlags).GetValue(tofuManager);
             tofuTimerLabel.GetComponent<Text>().text = "Tofu Time: " + time.ToString() + " 's";
+        }
+
+        static void UpdateBouncingSquare()
+        {
+            float maxX = Screen.width - bouncingSquareSize;
+            float maxY = Screen.height - bouncingSquareSize;
+            if (maxX <= 0f || maxY <= 0f)
+                return;
+
+            bouncingSquarePosition += bouncingSquareVelocity * Time.deltaTime;
+
+            if (bouncingSquarePosition.x < 0f)
+            {
+                bouncingSquarePosition.x = 0f;
+                bouncingSquareVelocity.x = Mathf.Abs(bouncingSquareVelocity.x);
+            }
+            else if (bouncingSquarePosition.x > maxX)
+            {
+                bouncingSquarePosition.x = maxX;
+                bouncingSquareVelocity.x = -Mathf.Abs(bouncingSquareVelocity.x);
+            }
+
+            if (bouncingSquarePosition.y < 0f)
+            {
+                bouncingSquarePosition.y = 0f;
+                bouncingSquareVelocity.y = Mathf.Abs(bouncingSquareVelocity.y);
+            }
+            else if (bouncingSquarePosition.y > maxY)
+            {
+                bouncingSquarePosition.y = maxY;
+                bouncingSquareVelocity.y = -Mathf.Abs(bouncingSquareVelocity.y);
+            }
+        }
+
+        static void DrawBouncingSquare()
+        {
+            if (bouncingSquareTexture == null)
+            {
+                bouncingSquareTexture = new Texture2D(1, 1);
+                bouncingSquareTexture.SetPixel(0, 0, bouncingSquareColor);
+                bouncingSquareTexture.Apply();
+            }
+
+            GUI.DrawTexture(new Rect(bouncingSquarePosition.x, bouncingSquarePosition.y, bouncingSquareSize, bouncingSquareSize), bouncingSquareTexture);
         }
     }
 }
